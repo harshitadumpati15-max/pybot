@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PyBot Chat</title>
+<style>
+    body {
+        margin: 0;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(to right, #00c6ff, #0072ff);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+    }
+
+    .chat-container {
+        width: 450px;
+        max-width: 95%;
+        height: 650px;
+        background: #f0f8ff;
+        border-radius: 25px;
+        box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .chat-header {
+        background: #0059b3;
+        color: #fff;
+        padding: 20px;
+        text-align: center;
+        font-size: 1.6em;
+        font-weight: bold;
+        letter-spacing: 1px;
+        border-bottom: 2px solid #00c6ff;
+    }
+
+    .chat-box {
+        flex: 1;
+        padding: 20px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        background: #e6f2ff;
+    }
+
+    .chat-bubble {
+        max-width: 75%;
+        padding: 14px 18px;
+        border-radius: 20px;
+        line-height: 1.5;
+        word-wrap: break-word;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        opacity: 0;
+        transform: translateX(-50px);
+        animation: slideIn 0.5s forwards;
+    }
+
+    .bot {
+        background: #00c6ff;
+        color: #fff;
+        align-self: flex-start;
+        border-bottom-left-radius: 0;
+    }
+
+    .user {
+        background: #0059b3;
+        color: #fff;
+        align-self: flex-end;
+        border-bottom-right-radius: 0;
+    }
+
+    @keyframes slideIn {
+        to { opacity: 1; transform: translateX(0); }
+    }
+
+    .chat-input {
+        display: flex;
+        border-top: 2px solid #0059b3;
+        background: #e6f2ff;
+    }
+
+    .chat-input input {
+        flex: 1;
+        padding: 18px;
+        border: none;
+        font-size: 1em;
+        border-radius: 0 0 0 25px;
+        outline: none;
+    }
+
+    .chat-input button {
+        padding: 0 25px;
+        border: none;
+        background: #0059b3;
+        color: #fff;
+        font-weight: bold;
+        cursor: pointer;
+        border-radius: 0 0 25px 0;
+        transition: background 0.3s;
+    }
+
+    .chat-input button:hover {
+        background: #003d7a;
+    }
+
+    .typing {
+        font-style: italic;
+        opacity: 0.7;
+    }
+</style>
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="chat-header">🤖 PyBot</div>
+    <div class="chat-box" id="chatBox"></div>
+    <div class="chat-input">
+        <input type="text" id="userInput" placeholder="Type your answer..." />
+        <button onclick="sendMessage()">Send</button>
+    </div>
+</div>
+
+<script>
+let stage = 0;
+let name = "";
+let age = 0;
+const chatBox = document.getElementById("chatBox");
+
+function addMessage(sender, text, typing = false) {
+    const bubble = document.createElement("div");
+    bubble.className = "chat-bubble " + sender;
+    if(typing) {
+        bubble.textContent = "PyBot is typing...";
+        bubble.classList.add("typing");
+        chatBox.appendChild(bubble);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        return bubble;
+    }
+    bubble.textContent = text;
+    chatBox.appendChild(bubble);
+    chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function sendMessage() {
+    const input = document.getElementById("userInput");
+    const text = input.value.trim();
+    if(text === "") return;
+    addMessage("user", text);
+    input.value = "";
+
+    const typingBubble = addMessage("bot", "", true);
+    setTimeout(() => {
+        chatBox.removeChild(typingBubble);
+        botResponse(text);
+    }, 800); // Typing delay
+}
+
+function botResponse(text) {
+    switch(stage) {
+        case 0:
+            name = text.charAt(0).toUpperCase() + text.slice(1);
+            addMessage("bot", `Hi ${name}! Nice to meet you! How old are you?`);
+            stage = 1;
+            break;
+        case 1:
+            if(!isNaN(text)) {
+                age = parseInt(text);
+                if(age >= 18) addMessage("bot", "You're an adult! You must have a lot of responsibilities.");
+                else addMessage("bot", `Enjoy being a kid! You have ${18 - age} years until you're 18, ${name}.`);
+            } else {
+                addMessage("bot", "That doesn't look like a number, but that's okay!");
+            }
+            addMessage("bot", "How are you feeling today?");
+            stage = 2;
+            break;
+        case 2:
+            let mood = text.toLowerCase();
+            if(mood.includes("good") || mood.includes("happy") || mood.includes("great")) {
+                addMessage("bot", "That's awesome! Keep smiling all the time 😄");
+            } else {
+                addMessage("bot", "I'm sorry you're feeling that way. I hope your day gets better 🌈");
+            }
+            addMessage("bot", "Do you want to hear some fun facts? (yes/no)");
+            stage = 3;
+            break;
+        case 3:
+            if(text.toLowerCase() === "yes") {
+                addMessage("bot", `Great, ${name}! Choose a category:\nF: Funny\nS: Shocking\nA: AI\nH: Historical\nN: Nature`);
+                stage = 4;
+            } else {
+                addMessage("bot", `No worries! Closing the chat... Goodbye ${name}! 👋`);
+                stage = 5;
+            }
+            break;
+        case 4:
+            const choice = text.toUpperCase();
+            let fact = "";
+            if(choice === "F") fact = "Funny Fact: Ketchup was once sold as medicine in the 1830s!";
+            else if(choice === "S") fact = "Shocking Fact: Your brain is more active when you're asleep than when awake.";
+            else if(choice === "A") fact = "AI Fact: AI can now translate languages in real-time using your voice.";
+            else if(choice === "H") fact = "Historical Fact: Ancient Romans used urine as detergent to wash clothes!";
+            else if(choice === "N") fact = "Nature Fact: The Amazon Rainforest produces about 20% of the world's oxygen.";
+            else fact = "I don't have a fact for that letter yet!";
+            addMessage("bot", fact);
+            addMessage("bot", `Closing the chat... Goodbye ${name}! Have a wonderful day 🌟`);
+            stage = 5;
+            break;
+        default:
+            addMessage("bot", "The chat has ended. Refresh the page to start again.");
+    }
+}
+
+// Start chat by asking name
+window.onload = () => addMessage("bot", "Hello! What's your name?");
+</script>
+
+</body>
+</html>
